@@ -390,6 +390,11 @@ DJOSER = {
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+# Django's default, `same-origin`, cuts window.opener, and Google's sign-in
+# popup hands the credential back through it: the popup stayed blank forever.
+# This still keeps a page that opens us at arm's length. Nginx sends the same
+# value on the pages it serves (deploy/nginx/security-headers.conf).
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False  # the SPA reads this one to send X-CSRFToken
 SESSION_COOKIE_SAMESITE = 'Lax'

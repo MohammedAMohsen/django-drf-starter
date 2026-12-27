@@ -88,6 +88,10 @@ reports stop, then drop `-Report-Only` from the header name to enforce it:
 
 A project with no front end can enforce `default-src 'none'` immediately.
 
+Google's sign-in button needs `accounts.google.com/gsi/` in `script-src`,
+`frame-src`, `connect-src` and `style-src`; the policy already lists them.
+Keep them when you widen or enforce it, or the button vanishes.
+
 And if the front end renders HTML written by users, add sanitising on the
 server too:
 
@@ -296,7 +300,7 @@ balancer should use it to take a broken server out of rotation.
 ### 12. Tests for your own apps
 
 **When:** from the first app you write.
-**Why:** the 129 tests cover the accounts app only — and that is all a base
+**Why:** the 131 tests cover the accounts app only — and that is all a base
 can cover. A green CI does not mean your shop's logic is sound.
 
 **What:** read `apps/accounts/tests.py` as a model: every class pins a

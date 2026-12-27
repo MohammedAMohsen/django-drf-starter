@@ -2150,3 +2150,55 @@ class ErrorShapeTests(TestCase):
         response = APIClient().get("/api/v1/profile/nobody-by-that-name/")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertIn("code", response.data)
+
+
+class GooglePopupKeepsItsOpenerTests(SimpleTestCase):
+    """The page that hosts "Continue with Google" keeps its link to the popup.
+
+    Django sends `Cross-Origin-Opener-Policy: same-origin` by default, and so
+    did our Nginx snippet. That cuts window.opener, which Google's popup uses
+    to hand the credential back: it opened at accounts.google.com/gsi/... and
+    stayed blank forever. Invisible until a page with the button was served.
+    """
+
+    def test_the_page_django_serves_allows_popups(self):
+        import tempfile
+        import types
+
+        from django.urls import path
+
+        from config.spa import app_shell
+
+        with tempfile.TemporaryDirectory() as folder:
+            index = Path(folder) / "index.html"
+            index.write_text("<!doctype html><title>shell</title>", encoding="utf-8")
+            # The real map adds the shell only when SERVE_SPA is on at import.
+            shell_only = types.ModuleType("shell_only")
+            shell_only.urlpatterns = [path("", app_shell)]
+            with self.settings(SPA_INDEX=index, ROOT_URLCONF=shell_only):
+                response = self.client.get("/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response["Cross-Origin-Opener-Policy"], "same-origin-allow-popups")
+
+    def test_the_pages_nginx_serves_send_the_same_value(self):
+        """In production Nginx serves index.html itself, with this snippet."""
+        snippet = Path(settings.BASE_DIR).parent / "deploy" / "nginx" / "security-headers.conf"
+        lines = [
+            line.split()
+            for line in snippet.read_text(encoding="utf-8").splitlines()
+            if line.startswith("add_header")
+        ]
+        values = {line[1]: line[2] for line in lines}
+
+        self.assertEqual(values["Cross-Origin-Opener-Policy"], "same-origin-allow-popups")
+        # require-corp would block Google's iframe and script just the same.
+        self.assertNotIn("Cross-Origin-Embedder-Policy", values)
+        csp = next(" ".join(line[2:]) for line in lines if "Content-Security-Policy" in line[1])
+        for source in (
+            "https://accounts.google.com/gsi/client",
+            "https://accounts.google.com/gsi/style",
+            "frame-src 'self' https://accounts.google.com/gsi/",
+            "connect-src 'self' https://accounts.google.com/gsi/",
+        ):
+            self.assertIn(source, csp)

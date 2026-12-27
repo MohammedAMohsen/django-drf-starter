@@ -23,7 +23,7 @@ cd Shop && rm -rf .git
 activation and a confirmed email change · profiles with images that are
 resized and stripped of EXIF automatically · Celery and Redis wired up ·
 account lockout · rate limiting in two layers · one shape for every error ·
-a health endpoint · OpenAPI docs · 129 tests · nginx, systemd, deploy and
+a health endpoint · OpenAPI docs · 131 tests · nginx, systemd, deploy and
 backup files ready · CI on GitHub Actions.
 
 **Security:** three external security reviews have been through this code.
@@ -55,7 +55,7 @@ backend/
     exceptions.py     one shape for every error the API returns
     health.py         GET /api/health/ — database and cache probe
     spa.py            serve the built front end from Django (optional)
-  apps/accounts/      User · Profile · the whole account journey · bans · 129 tests
+  apps/accounts/      User · Profile · the whole account journey · bans · 131 tests
   templates/emails/   five HTML messages
 deploy/               nginx · systemd · deploy.sh · backup.sh
 .github/workflows/    CI: tests plus a production security check
@@ -131,7 +131,7 @@ both versions, and `request.version` tells a view which one it is answering.
 python manage.py test
 ```
 
-129 tests covering every sensitive decision in the accounts app. Run them the
+131 tests covering every sensitive decision in the accounts app. Run them the
 moment you copy this project. To see the traceback behind a 500 during a test:
 
 ```bash
