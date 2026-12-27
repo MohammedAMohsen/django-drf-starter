@@ -2007,6 +2007,62 @@ class GoogleSignInTests(TestCase):
                 verify_google_token("token")
 
 
+class GoogleTokenRefusalsAre400Tests(TestCase):
+    """Whatever arrives as a Google token, the answer is a 400 on `token`.
+
+    google-auth parses the token's header and body before it checks any
+    signature, and anyone can write those. An `alg` or `kid` that is a list
+    raised TypeError and JSON nested too deep RecursionError: both were a 500.
+    Google's keys are faked here, so no test reaches the network.
+    """
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+
+    @staticmethod
+    def forge(header, payload):
+        import base64
+        import json
+
+        def part(value):
+            raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+            return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+        return f"{part(header)}.{part(payload)}.{part(b'signature')}"
+
+    def post(self, token):
+        from unittest import mock
+
+        with mock.patch("google.oauth2.id_token._fetch_certs", return_value={"k": "not-a-cert"}):
+            with self.settings(GOOGLE_CLIENT_ID="test.apps.googleusercontent.com"):
+                return self.client.post("/api/v1/google/", {"token": token}, format="json")
+
+    def assertRefused(self, response, message):
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data, {"token": [message]})
+
+    def test_a_bogus_token_is_a_400(self):
+        self.assertRefused(self.post("not-a-token"), "Invalid or expired Google token.")
+
+    def test_a_malformed_token_is_a_400_not_a_500(self):
+        deep = b"[" * 100_000 + b"]" * 100_000
+        claims = {"iss": "accounts.google.com"}
+        for name, token in {
+            "alg is a list": self.forge({"alg": ["RS256"], "kid": "k"}, claims),
+            "kid is a list": self.forge({"alg": "RS256", "kid": ["k"]}, claims),
+            "header nested too deep": self.forge(deep, claims),
+            "body nested too deep": self.forge({"alg": "RS256", "kid": "k"}, deep),
+        }.items():
+            with self.subTest(name):
+                self.assertRefused(self.post(token), "Invalid or expired Google token.")
+
+    def test_no_client_id_says_so_instead_of_a_500(self):
+        with self.settings(GOOGLE_CLIENT_ID=""):
+            response = self.client.post("/api/v1/google/", {"token": "x"}, format="json")
+        self.assertRefused(response, "Google sign-in is not configured on this server.")
+
+
 class LogoutTests(TestCase):
     """Signing out has to actually end the session."""
 

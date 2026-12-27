@@ -4,6 +4,9 @@ The browser gets an ID token from Google and posts it here. verify_oauth2_token
 fetches Google's public keys and checks the signature, expiry, issuer and that
 `aud` is our client ID — without that last check anyone could sign in with a
 token their own Google app issued. email_verified is the second gate.
+
+Every refusal names the `token` field, as a serializer's error would, so the
+body has the same shape as every other validation error.
 """
 
 from django.conf import settings
@@ -30,20 +33,25 @@ class _TimeoutRequest(google_requests.Request):
 
 def verify_google_token(token):
     if not settings.GOOGLE_CLIENT_ID:
-        raise serializers.ValidationError("Google sign-in is not configured on this server.")
+        raise serializers.ValidationError(
+            {"token": ["Google sign-in is not configured on this server."]}
+        )
     try:
         payload = id_token.verify_oauth2_token(
             token,
             _TimeoutRequest(),
             settings.GOOGLE_CLIENT_ID,
         )
-    except ValueError:
+    except (ValueError, TypeError, RecursionError):
         # Bad signature, expired, wrong audience — one answer for all of
-        # them; saying which would tell an attacker what to fix.
-        raise serializers.ValidationError("Invalid or expired Google token.") from None
+        # them; saying which would tell an attacker what to fix. google-auth
+        # reads the token's header and body before any signature, and anyone
+        # writes those: an `alg` or `kid` that is a list is a TypeError, and
+        # JSON nested too deep a RecursionError. Both were a 500.
+        raise serializers.ValidationError({"token": ["Invalid or expired Google token."]}) from None
 
     if not payload.get("email_verified"):
-        raise serializers.ValidationError("This Google email is not verified.")
+        raise serializers.ValidationError({"token": ["This Google email is not verified."]})
 
     return payload
 

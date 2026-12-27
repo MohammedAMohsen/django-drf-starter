@@ -300,7 +300,7 @@ balancer should use it to take a broken server out of rotation.
 ### 12. Tests for your own apps
 
 **When:** from the first app you write.
-**Why:** the 131 tests cover the accounts app only — and that is all a base
+**Why:** the 134 tests cover the accounts app only — and that is all a base
 can cover. A green CI does not mean your shop's logic is sound.
 
 **What:** read `apps/accounts/tests.py` as a model: every class pins a
