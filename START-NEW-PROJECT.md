@@ -160,6 +160,48 @@ Make sure `.env` was not committed:
 git ls-files | grep -x 'backend/.env' && echo "DANGER" || echo "safe"
 ```
 
+## 9. Google sign-in — notes for the front end
+
+The server side is in place: `POST /api/v1/google/` checks Google's ID token
+against `GOOGLE_CLIENT_ID` and answers 400 to anything it cannot verify, and
+every page is sent with `Cross-Origin-Opener-Policy: same-origin-allow-popups`,
+without which Google's popup stays blank. Three things are the front end's.
+
+**No client ID, no button.** Google can disable a new OAuth client while it
+reviews it ("Error 401: disabled_client"), and a button that opens that page is
+worse than no button. The Google button component returns `null` when
+`VITE_GOOGLE_CLIENT_ID` is empty, and draws the "or" divider itself, so the two
+disappear together and sign-in and sign-up fall back to email and password.
+
+**One client ID, two places.** It is public by design: it ships in the page's
+JavaScript.
+
+| Where | Variable | Note |
+|---|---|---|
+| the front end's build (`deploy/frontend.env.production.example`) | `VITE_GOOGLE_CLIENT_ID` | baked in at **build** time: changing it means a rebuild |
+| `backend/.env` | `GOOGLE_CLIENT_ID` | the audience every token is checked against |
+
+The client **secret** goes nowhere — this flow does not use it. Never put it in
+either file or in the repository.
+
+**Authorised origins.** Google Cloud Console → Credentials → the Web client →
+*Authorised JavaScript origins*: every exact origin, scheme + host + port, no
+trailing slash — `https://<domain>`, `https://www.<domain>` if you use it, and
+the development ones (`http://localhost:5173`, `http://127.0.0.1:5173`). This
+popup flow needs no redirect URI.
+
+**Before you call it done** — pass or fail, each one:
+
+- [ ] `curl -s -D - -o /dev/null https://<domain>/login | grep -i cross-origin-opener`
+  shows `same-origin-allow-popups`, and the same on the sign-up page
+- [ ] the popup completes and a real Google account signs in
+- [ ] a bogus token is a 400: `curl -s -X POST https://<domain>/api/v1/google/
+  -H 'Content-Type: application/json' -d '{"token": "x"}'`
+- [ ] with `VITE_GOOGLE_CLIENT_ID` empty, the button **and** the divider are gone
+  and email sign-in still works
+- [ ] the opener-policy tests (`GooglePopupKeepsItsOpenerTests`) pass in CI
+- [ ] no secret or key was added to the repository
+
 ---
 
 ## Every command at once

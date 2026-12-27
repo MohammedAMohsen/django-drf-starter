@@ -83,7 +83,7 @@ cd deploy && grep -rl 'myproject\|example\.com' . | xargs sed -i 's/myproject/sh
 
 | Variable | When to change it |
 |---|---|
-| `GOOGLE_CLIENT_ID` | Only if you want Google sign-in. Leave it empty and the endpoint refuses every token — which is correct behaviour |
+| `GOOGLE_CLIENT_ID` | Only if you want Google sign-in. Leave it empty and the endpoint refuses every token — which is correct behaviour. The same value as the front end's `VITE_GOOGLE_CLIENT_ID`; never the client secret (START-NEW-PROJECT.md, section 9) |
 | `AXES_ENABLED` | **`True` when you deploy.** Locks the **account** (not the address) after 5 failed attempts for an hour. Leave it `False` locally so a forgotten password does not lock you out of your own machine |
 | `NUM_PROXIES` | In `settings.py`, not `.env`. **It stays `1`** — even behind Cloudflare. Nginx *overwrites* the header with `$remote_addr`, so there is only ever one entry. Behind a CDN the fix belongs in nginx: `real_ip_header CF-Connecting-IP` with `set_real_ip_from` for the CDN's ranges. Raising the number gives every visitor in the world one shared counter |
 | `HSTS_INCLUDE_SUBDOMAINS` · `HSTS_PRELOAD` | `True` by default. Set them `False` if your domain has subdomains you cannot serve over HTTPS — the rule is enforced for a year and cannot be undone quickly |
