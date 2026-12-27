@@ -5,7 +5,7 @@ psycopg[binary]==3.3.5
 python-dotenv==1.2.2
 
 # Authentication
-djoser==2.3.3
+djoser==2.3.5                # 2.3.3 pinned social-auth-core 4.x and its seven CVEs
 django-axes==8.3.1           # account lockout; inactive unless AXES_ENABLED=True
 djangorestframework_simplejwt==5.5.1
 PyJWT==2.15.1              # 2.13.0: thirteen advisories (PYSEC-2026-4140..4152)

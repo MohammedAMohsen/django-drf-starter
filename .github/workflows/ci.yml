@@ -68,22 +68,11 @@ jobs:
       # of problem no code review finds: the code is correct, the library
       # under it is not. It runs on every push because a dependency that
       # was clean last month may not be today.
-      # `social-auth-core` is pulled in by djoser and carries seven known
-      # CVEs with no fixed release compatible with djoser's pin. None of the
-      # affected code runs here: `social_django` is not in INSTALLED_APPS and
-      # nothing imports it — djoser only declares the dependency. Ignored by
-      # name rather than dropping the whole audit step, and revisit this list
-      # whenever djoser is upgraded.
       # CVE-2026-137940 is in Pillow's ImageMath, which nothing here imports,
-      # and no Pillow release fixes it yet. Revisit on the next Pillow.
+      # and no Pillow release fixes it yet. Ignored by name rather than
+      # dropping the whole audit step; remove it once a Pillow release fixes it.
       - run: pip install pip-audit
-      - run: |
-          pip-audit -r requirements.txt \
-            --ignore-vuln CVE-2026-57175 --ignore-vuln CVE-2026-57176 \
-            --ignore-vuln CVE-2026-57177 --ignore-vuln CVE-2026-57178 \
-            --ignore-vuln CVE-2026-57179 --ignore-vuln CVE-2026-62322 \
-            --ignore-vuln CVE-2026-115910 \
-            --ignore-vuln CVE-2026-137940
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       # Unused imports, undefined names, the things a reader skims past.
       - run: pip install ruff && ruff check .

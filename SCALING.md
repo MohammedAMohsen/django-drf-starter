@@ -314,23 +314,16 @@ vulnerabilities this way, one of which disabled
 `DATA_UPLOAD_MAX_MEMORY_SIZE` entirely.
 
 **What:** `pip-audit` in `.github/workflows/ci.yml`. By hand — with the same
-ignore flags CI uses, or it exits with a failure over seven vulnerabilities in
-`social-auth-core` (a dependency declared by djoser; none of it runs here,
-`social_django` is not in `INSTALLED_APPS`) and one in Pillow's `ImageMath`
-(nothing here imports it, and no release fixes it yet):
+ignore flag CI uses, or it exits with a failure over one vulnerability in
+Pillow's `ImageMath` (nothing here imports it, and no release fixes it yet):
 
 ```bash
 pip install pip-audit
-pip-audit -r requirements.txt \
-    --ignore-vuln CVE-2026-57175 --ignore-vuln CVE-2026-57176 \
-    --ignore-vuln CVE-2026-57177 --ignore-vuln CVE-2026-57178 \
-    --ignore-vuln CVE-2026-57179 --ignore-vuln CVE-2026-62322 \
-    --ignore-vuln CVE-2026-115910 \
-    --ignore-vuln CVE-2026-137940
+pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 ```
 
-Revisit that list on every djoser or Pillow upgrade. A new vulnerability?
-Raise the version in `requirements.txt`, run the suite, then deploy.
+Remove that flag once a Pillow release fixes it. A new vulnerability? Raise
+the version in `requirements.txt`, run the suite, then deploy.
 
 ---
 

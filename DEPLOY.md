@@ -300,26 +300,17 @@ sudo systemctl restart shop-web shop-worker
 
 ```bash
 python manage.py test            # 129 tests
-pip-audit -r requirements.txt \
-    --ignore-vuln CVE-2026-57175 --ignore-vuln CVE-2026-57176 \
-    --ignore-vuln CVE-2026-57177 --ignore-vuln CVE-2026-57178 \
-    --ignore-vuln CVE-2026-57179 --ignore-vuln CVE-2026-62322 \
-    --ignore-vuln CVE-2026-115910 \
-    --ignore-vuln CVE-2026-137940
+pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 ```
 
 The second is the only one that finds a hole in a library rather than in your
 code — a class of problem no human review catches.
 
-> **Why those `--ignore-vuln` flags?** `social-auth-core` arrives as a
-> dependency of djoser and carries seven known CVEs with no fixed release
-> compatible with djoser's pin. None of the affected code runs here:
-> `social_django` is not in `INSTALLED_APPS` and nothing imports it — djoser
-> only declares the dependency. The last one, CVE-2026-137940, is in Pillow's
+> **Why that `--ignore-vuln` flag?** CVE-2026-137940 is in Pillow's
 > `ImageMath`, which nothing here imports, and no Pillow release fixes it yet.
-> The same list is in `.github/workflows/ci.yml`; **revisit it whenever
-> djoser or Pillow is upgraded.** Without these flags the command exits with
-> a failure and you will think your project is vulnerable.
+> The same flag is in `.github/workflows/ci.yml`; **remove it once a Pillow
+> release fixes it.** Without it the command exits with a failure and you will
+> think your project is vulnerable.
 
 ## After the first deploy
 
