@@ -1,6 +1,6 @@
 # Core
-Django==6.0.8              # 6.0.7 and older: PYSEC-2026-3717
-djangorestframework==3.17.2  # 3.17.1 bypassed DATA_UPLOAD_MAX_MEMORY_SIZE
+Django==6.0.11             # 6.0.10 and older: fifteen advisories, one SQL injection
+djangorestframework==3.18.3  # 3.18.1 and older: three advisories (CVE-2026-114136..114138)
 psycopg[binary]==3.3.5
 python-dotenv==1.2.2
 
@@ -23,7 +23,7 @@ hiredis==3.4.0               # C parser; makes redis noticeably faster
 django-redis==7.0.0
 
 # Files
-pillow==12.3.0               # image resizing in accounts/validators/image.py
+pillow==13.0.0               # image resizing in accounts/validators/image.py; 12.x: 42 advisories
 django-cleanup==9.0.0        # deletes the old file when an upload is replaced
 
 # Development
