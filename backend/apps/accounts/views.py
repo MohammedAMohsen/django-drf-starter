@@ -8,7 +8,9 @@
 A view decides who and what; how belongs in services.py.
 """
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
 from djoser.views import UserViewSet
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -247,6 +249,10 @@ class ProfileViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
+# Outside the request's transaction even if ATOMIC_REQUESTS is turned on: DRF
+# rolls that transaction back on any error response, and the 401 for a wrong
+# password took axes' record of the failure with it. The account never locked.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class ThrottledTokenObtainPairView(TokenObtainPairView):
     """Sign in. The one endpoint where guessing pays, so it gets the tight
     `auth` scope (10/min) instead of the anonymous rate (120/min)."""

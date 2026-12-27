@@ -23,7 +23,7 @@ cd Shop && rm -rf .git
 activation and a confirmed email change · profiles with images that are
 resized and stripped of EXIF automatically · Celery and Redis wired up ·
 account lockout · rate limiting in two layers · one shape for every error ·
-a health endpoint · OpenAPI docs · 128 tests · nginx, systemd, deploy and
+a health endpoint · OpenAPI docs · 129 tests · nginx, systemd, deploy and
 backup files ready · CI on GitHub Actions.
 
 **Security:** three external security reviews have been through this code.
@@ -55,7 +55,7 @@ backend/
     exceptions.py     one shape for every error the API returns
     health.py         GET /api/health/ — database and cache probe
     spa.py            serve the built front end from Django (optional)
-  apps/accounts/      User · Profile · the whole account journey · bans · 128 tests
+  apps/accounts/      User · Profile · the whole account journey · bans · 129 tests
   templates/emails/   five HTML messages
 deploy/               nginx · systemd · deploy.sh · backup.sh
 .github/workflows/    CI: tests plus a production security check
@@ -96,6 +96,11 @@ deliberately outside the version prefix.
 > sign-in view without the `auth` rate limit. Now `jwt/create` without the
 > slash is a 301 to the real path and any other shape is a 404.
 
+> **Sign-in runs outside the request's transaction**, even with
+> `ATOMIC_REQUESTS` on: otherwise the 401 for a wrong password rolls back
+> axes' record of the failure and the account never locks. Any sign-in or
+> auth view you add needs the same `non_atomic_requests` mark.
+
 > Djoser's `set_email` and `reset_email` routes are **removed on purpose**.
 > They applied a new address immediately, with no proof that it is real —
 > the exact hole `pending_email` closes. An email change goes through
@@ -126,7 +131,7 @@ both versions, and `request.version` tells a view which one it is answering.
 python manage.py test
 ```
 
-128 tests covering every sensitive decision in the accounts app. Run them the
+129 tests covering every sensitive decision in the accounts app. Run them the
 moment you copy this project. To see the traceback behind a 500 during a test:
 
 ```bash

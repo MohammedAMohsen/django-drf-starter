@@ -299,7 +299,7 @@ sudo systemctl restart shop-web shop-worker
 ## Before every deploy
 
 ```bash
-python manage.py test            # 128 tests
+python manage.py test            # 129 tests
 pip-audit -r requirements.txt \
     --ignore-vuln CVE-2026-57175 --ignore-vuln CVE-2026-57176 \
     --ignore-vuln CVE-2026-57177 --ignore-vuln CVE-2026-57178 \

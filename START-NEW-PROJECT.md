@@ -102,7 +102,7 @@ python manage.py seed_media_defaults
 python manage.py test
 ```
 
-You should see `Ran 128 tests ... OK`. **If anything fails here, stop and fix
+You should see `Ran 129 tests ... OK`. **If anything fails here, stop and fix
 it before you write a line of your own code** — the problem is in the copy,
 not in your project.
 
@@ -132,6 +132,14 @@ development.
 | `apps/accounts/models.py` | `Profile` fields: drop `github`/`linkedin`, add what you need |
 | `apps/accounts/emails.py` | the wording of the five messages |
 | `templates/emails/` | the look of the messages (the colour `#111827`) |
+
+> ⚠ **Any view that signs someone in or checks a password must stay outside
+> the request's transaction.** Turn on `ATOMIC_REQUESTS` and DRF rolls the
+> transaction back on every error response: the 401 for a wrong password
+> takes axes' record of the failure with it, and the account never locks.
+> `ThrottledTokenObtainPairView` is marked
+> `@method_decorator(transaction.non_atomic_requests, name="dispatch")`;
+> mark any sign-in or auth view you add the same way.
 
 After any change to `models.py`:
 

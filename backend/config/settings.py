@@ -192,6 +192,8 @@ DATABASES = {
         # A reused connection can be closed at the far end; without this the
         # first query on a stale one is the one that fails.
         'CONN_HEALTH_CHECKS': True,
+        # ATOMIC_REQUESTS is off. Turned on, every sign-in view must opt out
+        # (see ThrottledTokenObtainPairView), or the lockout counts nothing.
     }
 }
 

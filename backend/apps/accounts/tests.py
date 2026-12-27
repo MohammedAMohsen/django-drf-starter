@@ -18,7 +18,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import resolve
 from django.utils import timezone
 from PIL import Image
@@ -1566,6 +1566,47 @@ class AxesLockoutTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+@unittest.skipUnless(
+    settings.AXES_ENABLED,
+    "run with AXES_ENABLED=True — CI has a job that does",
+)
+class LockoutSurvivesAtomicRequestsTests(TransactionTestCase):
+    """A project that turns on ATOMIC_REQUESTS keeps the lockout.
+
+    DRF rolls the request's transaction back on any error response, the 401
+    included, and axes records the failure inside it: the account never
+    locked, and the right password got in after any number of guesses.
+    TransactionTestCase, because TestCase's own transaction is not what a
+    real request runs in.
+    """
+
+    def setUp(self):
+        cache.clear()
+        User.objects.create_user(
+            username="atomic", email="atomic@example.com", password="StrongPass1234"
+        )
+        self.client = APIClient()
+
+    def login(self, password):
+        return self.client.post(
+            "/api/v1/auth/jwt/create/",
+            {"email": "atomic@example.com", "password": password},
+            format="json",
+        )
+
+    def test_the_account_still_locks_after_five_failures(self):
+        from unittest import mock
+
+        from django.db import connection
+
+        with mock.patch.dict(connection.settings_dict, {"ATOMIC_REQUESTS": True}):
+            for _ in range(5):
+                self.login("wrong")
+            self.assertEqual(
+                self.login("StrongPass1234").status_code, status.HTTP_401_UNAUTHORIZED
+            )
 
 
 class ABannedAccountStaysBannedTests(TestCase):
