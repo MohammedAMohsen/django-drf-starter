@@ -102,7 +102,7 @@ python manage.py seed_media_defaults
 python manage.py test
 ```
 
-You should see `Ran 124 tests ... OK`. **If anything fails here, stop and fix
+You should see `Ran 128 tests ... OK`. **If anything fails here, stop and fix
 it before you write a line of your own code** — the problem is in the copy,
 not in your project.
 

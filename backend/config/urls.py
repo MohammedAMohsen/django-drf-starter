@@ -8,6 +8,7 @@ version at once).
     /api/v1/auth/users/                 register, me, activate, reset password
     /api/v1/auth/jwt/create/            sign in -> access + refresh
     /api/v1/auth/jwt/refresh/           renew the access token
+    /api/v1/auth/jwt/verify/            check that a token is still valid
     /api/v1/auth/users/logout/          blacklist a refresh token
     /api/v1/google/                     sign in with a Google ID token
     /api/v1/profile/                    people search (needs a term)
@@ -31,6 +32,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
 from apps.accounts.views import CustomUserViewSet, ThrottledTokenObtainPairView
 from config.health import health
@@ -40,11 +42,14 @@ from config.health import health
 router = DefaultRouter()
 router.register("users", CustomUserViewSet, basename="user")
 
-# Before djoser's include, so it wins the match — swapped, the rate limit on
-# sign-in silently stops applying.
+# Written out instead of include("djoser.urls.jwt"): djoser's patterns have
+# no `$`, so `jwt/create`, `jwt/create/x` and `jwt/create//` all reached
+# SimpleJWT's own sign-in view, without the `auth` rate limit. `path()` is
+# anchored; any other shape is a 404.
 auth_patterns = [
     path("jwt/create/", ThrottledTokenObtainPairView.as_view(), name="jwt-create"),
-    path("", include("djoser.urls.jwt")),
+    path("jwt/refresh/", TokenRefreshView.as_view(), name="jwt-refresh"),
+    path("jwt/verify/", TokenVerifyView.as_view(), name="jwt-verify"),
     path("", include(router.urls)),
 ]
 

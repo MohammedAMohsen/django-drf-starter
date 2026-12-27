@@ -23,7 +23,7 @@ cd Shop && rm -rf .git
 activation and a confirmed email change · profiles with images that are
 resized and stripped of EXIF automatically · Celery and Redis wired up ·
 account lockout · rate limiting in two layers · one shape for every error ·
-a health endpoint · OpenAPI docs · 124 tests · nginx, systemd, deploy and
+a health endpoint · OpenAPI docs · 128 tests · nginx, systemd, deploy and
 backup files ready · CI on GitHub Actions.
 
 **Security:** three external security reviews have been through this code.
@@ -55,7 +55,7 @@ backend/
     exceptions.py     one shape for every error the API returns
     health.py         GET /api/health/ — database and cache probe
     spa.py            serve the built front end from Django (optional)
-  apps/accounts/      User · Profile · the whole account journey · bans · 124 tests
+  apps/accounts/      User · Profile · the whole account journey · bans · 128 tests
   templates/emails/   five HTML messages
 deploy/               nginx · systemd · deploy.sh · backup.sh
 .github/workflows/    CI: tests plus a production security check
@@ -90,6 +90,12 @@ deliberately outside the version prefix.
 | `GET /api/health/` | service health |
 | `GET /api/schema/swagger-ui/` | the API, documented and clickable |
 
+> The three `jwt/` paths answer exactly as written, final slash included.
+> Djoser's `djoser.urls.jwt` is **not included on purpose**: its patterns
+> have no `$`, so `jwt/create` and `jwt/create/x` reached SimpleJWT's own
+> sign-in view without the `auth` rate limit. Now `jwt/create` without the
+> slash is a 301 to the real path and any other shape is a 404.
+
 > Djoser's `set_email` and `reset_email` routes are **removed on purpose**.
 > They applied a new address immediately, with no proof that it is real —
 > the exact hole `pending_email` closes. An email change goes through
@@ -120,7 +126,7 @@ both versions, and `request.version` tells a view which one it is answering.
 python manage.py test
 ```
 
-124 tests covering every sensitive decision in the accounts app. Run them the
+128 tests covering every sensitive decision in the accounts app. Run them the
 moment you copy this project. To see the traceback behind a 500 during a test:
 
 ```bash

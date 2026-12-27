@@ -19,13 +19,16 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import resolve
 from django.utils import timezone
 from PIL import Image
 from rest_framework import status
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.views import TokenRefreshView, TokenVerifyView
 
 from apps.accounts.models import Profile
 from apps.accounts.validators.image import shrink
+from apps.accounts.views import ThrottledTokenObtainPairView
 
 from .services import username_candidates
 
@@ -917,6 +920,82 @@ class LoginThrottleTests(TestCase):
             for _ in range(12)
         ]
         self.assertIn(status.HTTP_429_TOO_MANY_REQUESTS, codes)
+
+
+class SignInHasNoSideDoorTests(TestCase):
+    """Each token endpoint answers at one path, and no other shape reaches a view.
+
+    djoser's URL module registers `^jwt/create/?` with no `$`. Included as
+    it was, `jwt/create`, `jwt/create/x` and `jwt/create//` reached
+    SimpleJWT's plain sign-in view: no `auth` budget, only the anonymous
+    120/min. Thirty guesses then went through, and the right password after
+    them got tokens.
+    """
+
+    DOORS = {
+        "jwt/create/": ThrottledTokenObtainPairView,
+        "jwt/refresh/": TokenRefreshView,
+        "jwt/verify/": TokenVerifyView,
+    }
+
+    def setUp(self):
+        cache.clear()
+        User.objects.create_user(
+            username="sidedoor", email="sidedoor@example.com", password="StrongPass1234"
+        )
+        self.client = APIClient()
+
+    def assertOnlyTheDoorAnswers(self, door):
+        self.assertIs(resolve(f"/api/v1/auth/{door}").func.view_class, self.DOORS[door])
+
+        stem = door.rstrip("/")
+        # A 404 from the resolver: no view ran, so nothing was checked.
+        for shape in (f"{stem}/x", f"{stem}//", f"{stem}x"):
+            with self.subTest(shape=shape):
+                response = self.client.post(f"/api/v1/auth/{shape}", {}, format="json")
+                self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+        # Without the slash, APPEND_SLASH points the client at the door itself.
+        response = self.client.post(f"/api/v1/auth/{stem}", {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_301_MOVED_PERMANENTLY)
+        self.assertEqual(response["Location"], f"/api/v1/auth/{door}")
+
+    def test_sign_in_answers_at_one_path_only(self):
+        self.assertOnlyTheDoorAnswers("jwt/create/")
+
+    def test_refresh_answers_at_one_path_only(self):
+        self.assertOnlyTheDoorAnswers("jwt/refresh/")
+
+    def test_verify_answers_at_one_path_only(self):
+        self.assertOnlyTheDoorAnswers("jwt/verify/")
+
+    def test_thirty_guesses_on_an_old_shape_never_end_in_tokens(self):
+        """The review's attack, on every shape the old include accepted.
+
+        A 404, a 429 or a locked account all stop it. Only thirty 401s
+        followed by a 200 is the fault.
+        """
+        for shape in ("jwt/create", "jwt/create/x", "jwt/create//", "jwt/createx"):
+            with self.subTest(shape=shape):
+                cache.clear()
+                codes = [
+                    self.client.post(
+                        f"/api/v1/auth/{shape}",
+                        {"email": "sidedoor@example.com", "password": "wrong"},
+                        format="json",
+                    ).status_code
+                    for _ in range(30)
+                ]
+                right = self.client.post(
+                    f"/api/v1/auth/{shape}",
+                    {"email": "sidedoor@example.com", "password": "StrongPass1234"},
+                    format="json",
+                )
+                self.assertNotEqual(
+                    right.status_code,
+                    status.HTTP_200_OK,
+                    f"{codes.count(401)} of 30 wrong passwords answered 401, then tokens",
+                )
 
 
 class InactiveAccountLoginTests(TestCase):
